@@ -10,7 +10,7 @@ import (
 func main() {
 	fmt.Println("=== SISTEMA DE INVENTARIO ===")
 
-	// 1. Agregar productos (manejo de errores)
+	// 1. Agregar productos
 	fmt.Println("\n-- Agregando productos --")
 	err := productos.AgregarProducto("A001", "Cuaderno", "Papelería", 2.50, 10)
 	if err != nil {
@@ -22,17 +22,17 @@ func main() {
 		fmt.Println("Error:", err)
 	}
 
-	// Intentamos agregar uno con SKU repetido para probar el error
+	// Probamos el error de SKU repetido
 	err = productos.AgregarProducto("A001", "Borrador", "Papelería", 0.50, 20)
 	if err != nil {
-		fmt.Println("Error esperado:", err) // Debe mostrar que el SKU ya existe
+		fmt.Println("Error esperado:", err)
 	}
 
-	// 2. Listar
-	fmt.Println("\n-- Lista de SKUs --")
+	// 2. Listar usando el Slice
+	fmt.Println("\n-- Lista de SKUs (usando Slice) --")
 	fmt.Println(productos.ListarProductos())
 
-	// 3. Modificar stock
+	// 3. Movimientos de stock
 	fmt.Println("\n-- Movimientos de stock --")
 	err = stock.RegistrarEntrada("A001", 5)
 	if err != nil {
@@ -43,24 +43,24 @@ func main() {
 		fmt.Println("Error:", err)
 	}
 
-	// Error esperado: intentar sacar mas de lo que hay
+	// Probamos error de stock insuficiente
 	err = stock.RegistrarSalida("A002", 100)
 	if err != nil {
 		fmt.Println("Error esperado:", err)
 	}
 
-	// 4. Consultar el stock
+	// 4. Consultar stock
 	s, err := stock.ConsultarStock("A001")
 	if err == nil {
-		fmt.Printf("Stock de A001: %d\n", s)
+		fmt.Printf("Stock actual de A001: %d\n", s)
 	}
 
-	// 5. Reportes
+	// 5. Reportes (usando la interfaz)
 	fmt.Println("\n-- Reportes --")
 	fmt.Printf("Valor total del inventario: $%.2f\n", reportes.ValorTotalInventario())
 	fmt.Printf("Productos por categoría: %v\n", reportes.ResumenPorCategoria())
 
-	// 6. Actualizar el precio con la validación
+	// 6. Probamos la validación del Setter
 	err = productos.ActualizarPrecio("A001", -5.00)
 	if err != nil {
 		fmt.Println("Error esperado (precio negativo):", err)

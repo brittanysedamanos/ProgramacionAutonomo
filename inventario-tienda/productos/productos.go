@@ -5,8 +5,8 @@ import (
 	"fmt"
 )
 
-// Producto representa un articulo en el inventario
-// los campos están en minuscula para encapsularlos (solo accesibles via metodos)
+// Producto representa un artículo en el inventario.
+// Los campos están en minúscula para encapsularlos (solo accesibles vía métodos).
 type Producto struct {
 	sku       string
 	nombre    string
@@ -15,7 +15,7 @@ type Producto struct {
 	stock     int
 }
 
-// ItemInventario es una interfaz que permite tratar productos y servicios por igual
+// ItemInventario es una interfaz que permite tratar productos y servicios por igual.
 type ItemInventario interface {
 	SKU() string
 	Nombre() string
@@ -24,7 +24,7 @@ type ItemInventario interface {
 	ValorTotal() float64
 }
 
-// NewProducto es el constructor. Valida los datos antes de crear el producto
+// NewProducto es el constructor. Valida los datos antes de crear el producto.
 func NewProducto(sku, nombre, categoria string, precio float64, stockInicial int) (*Producto, error) {
 	if sku == "" {
 		return nil, errors.New("el SKU no puede estar vacío")
@@ -61,7 +61,6 @@ func (p *Producto) SetPrecio(nuevoPrecio float64) error {
 	return nil
 }
 
-// SetStock modifica el stock controlando que no quede negativo
 func (p *Producto) SetStock(nuevoStock int) error {
 	if nuevoStock < 0 {
 		return errors.New("el stock no puede ser negativo")
@@ -70,18 +69,26 @@ func (p *Producto) SetStock(nuevoStock int) error {
 	return nil
 }
 
-// --- SLICE GLOBAL (Base de datos en memoria) ---
-// Usamos un slice porque importa el orden en que se registran los productos
+// --- ESTRUCTURAS DE DATOS GLOBALES (Slice y Map) ---
+// Usamos un slice para mantener el orden de inserción
 var inventario = []*Producto{}
 
-// BuscarPorSKU es una función auxiliar privada (minuscula)
+// Usamos un map (diccionario) para búsquedas rápidas por SKU
+var indiceInventario = make(map[string]*Producto)
+
 func buscarPorSKU(sku string) (*Producto, int, error) {
-	for i, p := range inventario {
-		if p.SKU() == sku {
+	// Buscamos en el diccionario (map) para mayor eficiencia
+	p, existe := indiceInventario[sku]
+	if !existe {
+		return nil, -1, fmt.Errorf("producto con SKU %s no encontrado", sku)
+	}
+	// Si existe, buscamos su índice en el slice (útil para eliminar)
+	for i, item := range inventario {
+		if item.SKU() == sku {
 			return p, i, nil
 		}
 	}
-	return nil, -1, fmt.Errorf("producto con SKU %s no encontrado", sku)
+	return nil, -1, errors.New("error interno: producto en mapa pero no en slice")
 }
 
 // --- FUNCIONES EXPORTADAS ---
@@ -91,11 +98,14 @@ func AgregarProducto(sku, nombre, categoria string, precio float64, stockInicial
 	if _, _, err := buscarPorSKU(sku); err == nil {
 		return fmt.Errorf("el SKU %s ya está registrado", sku)
 	}
+
 	nuevo, err := NewProducto(sku, nombre, categoria, precio, stockInicial)
 	if err != nil {
 		return err
 	}
+
 	inventario = append(inventario, nuevo)
+	indiceInventario[sku] = nuevo // Guardamos también en el Map
 	return nil
 }
 
@@ -138,8 +148,12 @@ func EliminarProducto(sku string) error {
 	if err != nil {
 		return err
 	}
-	// Removemos el elemento del slice
+
+	// Removemos del Slice
 	inventario = append(inventario[:index], inventario[index+1:]...)
+	// Removemos del Map
+	delete(indiceInventario, sku)
+
 	return nil
 }
 
