@@ -12,7 +12,7 @@ Objetivo
 Diseñar e implementar un sistema de inventario organizado en paquetes de Go que permita registrar productos, 
 consultarlos, modificarlos y eliminarlos. También busca llevar el control de entradas y salidas de stock y generar 
 reportes básicos que ayuden a tomar decisiones. En esta segunda etapa, el sistema ya cuenta con la lógica implementada 
-usando structs, encapsulación y manejo de errores.
+usando structs, encapsulación, diccionarios y manejo de errores, dejando atrás la programación funcional inicial para aplicar Programación Orientada a Objetos.
 
 
 Alcance
@@ -27,7 +27,7 @@ Puede consultar el stock actual y detectar cuáles están por debajo de un míni
 
 
 Por el lado de los reportes, el sistema calcula el valor total del inventario, genera un resumen por categoría y muestra
- los productos bajos de stock.
+los productos bajos de stock.
 
 
 Todavía no incluye una interfaz web, no maneja usuarios ni login, y no se conecta a una base de datos porque los datos 
@@ -69,11 +69,11 @@ Receptores
 Los getters usan receptor de valor (p Producto) porque solo leen información. 
 Los setters usan receptor de puntero (p *Producto) porque necesitan modificar la instancia original y no una copia.
 
-Estructuras de datos
+Estructuras de datos (Slices y Maps)
 
 Se utilizó un slice ([]*Producto) para almacenar el inventario porque el orden de inserción 
-es importante para el usuario. Si el sistema creciera mucho, se podría migrar a un map para búsquedas más rápidas, 
-pero para este alcance el slice es óptimo.
+es importante para el usuario. Además, se implementó un Map o Diccionario (map[string]*Producto) 
+para buscar los productos por su SKU de forma mucho más rápida y eficiente sin recorrer toda la lista.
 
 Interfaz
 
@@ -99,6 +99,33 @@ Interfaces
 
 Al usar la interfaz ItemInventario, el sistema puede tratar de la misma forma a los productos actuales 
 y a futuros servicios sin tener que reescribir la lógica de reportes.
+## Diagrama de Clases
 
+```mermaid
+classDiagram
+    class Producto {
+        -sku string
+        -nombre string
+        -categoria string
+        -precio float64
+        -stock int
+        +SKU() string
+        +Nombre() string
+        +Categoria() string
+        +Precio() float64
+        +Stock() int
+        +ValorTotal() float64
+        +SetPrecio(float64) error
+        +SetStock(int) error
+    }
 
+    class ItemInventario {
+        <<interface>>
+        +SKU() string
+        +Nombre() string
+        +Precio() float64
+        +Stock() int
+        +ValorTotal() float64
+    }
 
+    ItemInventario <|.. Producto : Implementa
