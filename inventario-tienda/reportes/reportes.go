@@ -4,11 +4,10 @@ import (
 	"inventario-tienda/productos"
 )
 
-// ValorTotalInventario suma el valor de todos los items usando la interfaz
 func ValorTotalInventario() float64 {
 	total := 0.0
-	for _, p := range productos.ObtenerInventario() {
-		// p es de tipo *Producto pero lo tratamos como ItemInventario
+	for _, p := range productos.ObtenerProductosParaJSON() {
+		// p es un *productos.Producto, lo tratamos como interfaz
 		var item productos.ItemInventario = p
 		total += item.ValorTotal()
 	}
@@ -17,7 +16,7 @@ func ValorTotalInventario() float64 {
 
 func ResumenPorCategoria() map[string]int {
 	resumen := make(map[string]int)
-	for _, p := range productos.ObtenerInventario() {
+	for _, p := range productos.ObtenerProductosParaJSON() {
 		resumen[p.Categoria()]++
 	}
 	return resumen
@@ -25,9 +24,8 @@ func ResumenPorCategoria() map[string]int {
 
 func ListadoBajoStock(minimo int) []string {
 	var listado []string
-	for _, p := range productos.ObtenerInventario() {
+	for _, p := range productos.ObtenerProductosParaJSON() {
 		if p.Stock() <= minimo {
-			// Usamos fmt implícito o simplemente devolvemos el SKU
 			listado = append(listado, p.SKU())
 		}
 	}
