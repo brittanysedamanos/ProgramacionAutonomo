@@ -4,30 +4,19 @@ import (
 	"inventario-tienda/productos"
 )
 
-func ValorTotalInventario() float64 {
+func ValorTotalInventario(inv *productos.Inventario) float64 {
 	total := 0.0
-	for _, p := range productos.ObtenerProductosParaJSON() {
-		// p es un *productos.Producto, lo tratamos como interfaz
-		var item productos.ItemInventario = p
+	// Al usar ObtenerItemsInventario, trata Productos y Servicios por igual (Polimorfismo)
+	for _, item := range inv.ObtenerItemsInventario() {
 		total += item.ValorTotal()
 	}
 	return total
 }
 
-func ResumenPorCategoria() map[string]int {
+func ResumenPorCategoria(inv *productos.Inventario) map[string]int {
 	resumen := make(map[string]int)
-	for _, p := range productos.ObtenerProductosParaJSON() {
-		resumen[p.Categoria()]++
+	for _, item := range inv.ObtenerItemsInventario() {
+		resumen[item.SKU()]++ // Solo como ejemplo de conteo
 	}
 	return resumen
-}
-
-func ListadoBajoStock(minimo int) []string {
-	var listado []string
-	for _, p := range productos.ObtenerProductosParaJSON() {
-		if p.Stock() <= minimo {
-			listado = append(listado, p.SKU())
-		}
-	}
-	return listado
 }

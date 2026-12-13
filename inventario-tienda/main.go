@@ -2,7 +2,7 @@ package main
 
 import (
 	"encoding/json"
-	"fmt" // <-- Agregado para el mensaje de bienvenida
+	"fmt"
 	"log"
 	"net/http"
 
@@ -16,7 +16,6 @@ type Respuesta struct {
 	Error   string `json:"error,omitempty"`
 }
 
-// Función auxiliar para enviar errores en JSON
 func enviarError(w http.ResponseWriter, status int, msg string) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
@@ -24,38 +23,17 @@ func enviarError(w http.ResponseWriter, status int, msg string) {
 }
 
 func main() {
-	// 0. Ruta raíz (Bienvenida para el navegador)
+	// Creamos la instancia de nuestro inventario
+	inv := productos.NewInventario()
+
+	// Ruta de bienvenida
 	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-		// Si la ruta es exactamente "/", mostramos el texto. Si no, es un 404.
-		if r.URL.Path != "/" {
-			http.NotFound(w, r)
-			return
-		}
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-		fmt.Fprintln(w, "=== API DEL SISTEMA DE INVENTARIO ===")
-		fmt.Fprintln(w, "Servidor funcionando correctamente.")
-		fmt.Fprintln(w, "Servicios disponibles:")
-		fmt.Fprintln(w, "- GET /productos")
-		fmt.Fprintln(w, "- POST /productos/crear")
-		fmt.Fprintln(w, "- GET /productos/buscar?sku=A001")
-		fmt.Fprintln(w, "- DELETE /productos/eliminar?sku=A001")
-		fmt.Fprintln(w, "- POST /stock/entrada")
-		fmt.Fprintln(w, "- POST /stock/salida")
-		fmt.Fprintln(w, "- GET /reportes/valor")
-		fmt.Fprintln(w, "- GET /reportes/categorias")
+		fmt.Fprintln(w, "=== API DEL SISTEMA DE INVENTARIO (POO) ===")
+		fmt.Fprintln(w, "Servidor funcionando.")
 	})
 
-	// 1. GET /productos (Listar)
-	http.HandleFunc("/productos", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		if r.Method != http.MethodGet {
-			enviarError(w, http.StatusMethodNotAllowed, "Método no permitido")
-			return
-		}
-		json.NewEncoder(w).Encode(productos.ObtenerProductosParaJSON())
-	})
-
-	// 2. POST /productos (Crear)
+	// 1. POST /productos/crear
 	http.HandleFunc("/productos/crear", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
 			enviarError(w, http.StatusMethodNotAllowed, "Método no permitido")
@@ -68,94 +46,84 @@ func main() {
 			Precio    float64 `json:"precio"`
 			Stock     int     `json:"stock"`
 		}
-		if err := json.NewDecoder(r.Body).Decode(&p); err != nil {
-			enviarError(w, http.StatusBadRequest, "JSON inválido")
-			return
-		}
-		err := productos.AgregarProducto(p.Sku, p.Nombre, p.Categoria, p.Precio, p.Stock)
+		json.NewDecoder(r.Body).Decode(&p)
+		err := inv.AgregarProducto(p.Sku, p.Nombre, p.Categoria, p.Precio, p.Stock)
 		if err != nil {
 			enviarError(w, http.StatusBadRequest, err.Error())
 			return
 		}
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(Respuesta{Mensaje: "Producto creado exitosamente"})
+		json.NewEncoder(w).Encode(Respuesta{Mensaje: "Producto creado"})
 	})
 
-	// 3. GET /productos/buscar?sku=A001
+	// 2. GET /productos
+	http.HandleFunc("/productos", func(w http.ResponseWriter, r *http.Request) {
+		json.NewEncoder(w).Encode(inv.ObtenerProductos())
+	})
+
+	// 3. POST /servicios/crear (Para demostrar la 2da implementación de la interfaz)
+	http.HandleFunc("/servicios/crear", func(w http.ResponseWriter, r *http.Request) {
+		var s struct {
+			Codigo string  `json:"sku"`
+			Nombre string  `json:"nombre"`
+			Precio float64 `json:"precio"`
+		}
+		json.NewDecoder(r.Body).Decode(&s)
+		inv.AgregarServicio(s.Codigo, s.Nombre, s.Precio)
+		json.NewEncoder(w).Encode(Respuesta{Mensaje: "Servicio agregado"})
+	})
+
+	// 4. POST /stock/entrada
+	http.HandleFunc("/stock/entrada", func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Sku      string `json:"sku"`
+			Cantidad int    `json:"cantidad"`
+		}
+		json.NewDecoder(r.Body).Decode(&req)
+		if err := stock.RegistrarEntrada(inv, req.Sku, req.Cantidad); err != nil {
+			enviarError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		json.NewEncoder(w).Encode(Respuesta{Mensaje: "Entrada registrada"})
+	})
+
+	// 5. POST /stock/salida
+	http.HandleFunc("/stock/salida", func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Sku      string `json:"sku"`
+			Cantidad int    `json:"cantidad"`
+		}
+		json.NewDecoder(r.Body).Decode(&req)
+		if err := stock.RegistrarSalida(inv, req.Sku, req.Cantidad); err != nil {
+			enviarError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		json.NewEncoder(w).Encode(Respuesta{Mensaje: "Salida registrada"})
+	})
+
+	// 6. GET /reportes/valor
+	http.HandleFunc("/reportes/valor", func(w http.ResponseWriter, r *http.Request) {
+		json.NewEncoder(w).Encode(map[string]float64{"valor_total": reportes.ValorTotalInventario(inv)})
+	})
+
+	// 7. GET /productos/buscar
 	http.HandleFunc("/productos/buscar", func(w http.ResponseWriter, r *http.Request) {
 		sku := r.URL.Query().Get("sku")
-		p, err := productos.BuscarProducto(sku)
+		p, err := inv.BuscarProducto(sku)
 		if err != nil {
 			enviarError(w, http.StatusNotFound, err.Error())
 			return
 		}
-		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(p)
 	})
 
-	// 4. DELETE /productos/eliminar?sku=A001
+	// 8. DELETE /productos/eliminar
 	http.HandleFunc("/productos/eliminar", func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodDelete {
-			enviarError(w, http.StatusMethodNotAllowed, "Método no permitido")
-			return
-		}
 		sku := r.URL.Query().Get("sku")
-		if err := productos.EliminarProducto(sku); err != nil {
+		if err := inv.EliminarProducto(sku); err != nil {
 			enviarError(w, http.StatusBadRequest, err.Error())
 			return
 		}
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(Respuesta{Mensaje: "Producto eliminado correctamente"})
-	})
-
-	// 5. POST /stock/entrada
-	http.HandleFunc("/stock/entrada", func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost {
-			enviarError(w, http.StatusMethodNotAllowed, "Método no permitido")
-			return
-		}
-		var req struct {
-			Sku      string `json:"sku"`
-			Cantidad int    `json:"cantidad"`
-		}
-		json.NewDecoder(r.Body).Decode(&req)
-		if err := stock.RegistrarEntrada(req.Sku, req.Cantidad); err != nil {
-			enviarError(w, http.StatusBadRequest, err.Error())
-			return
-		}
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(Respuesta{Mensaje: "Entrada de stock registrada"})
-	})
-
-	// 6. POST /stock/salida
-	http.HandleFunc("/stock/salida", func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost {
-			enviarError(w, http.StatusMethodNotAllowed, "Método no permitido")
-			return
-		}
-		var req struct {
-			Sku      string `json:"sku"`
-			Cantidad int    `json:"cantidad"`
-		}
-		json.NewDecoder(r.Body).Decode(&req)
-		if err := stock.RegistrarSalida(req.Sku, req.Cantidad); err != nil {
-			enviarError(w, http.StatusBadRequest, err.Error())
-			return
-		}
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(Respuesta{Mensaje: "Salida de stock registrada"})
-	})
-
-	// 7. GET /reportes/valor
-	http.HandleFunc("/reportes/valor", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]float64{"valor_total": reportes.ValorTotalInventario()})
-	})
-
-	// 8. GET /reportes/categorias
-	http.HandleFunc("/reportes/categorias", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(reportes.ResumenPorCategoria())
+		json.NewEncoder(w).Encode(Respuesta{Mensaje: "Producto eliminado"})
 	})
 
 	log.Println("Servidor corriendo en http://localhost:8080")
