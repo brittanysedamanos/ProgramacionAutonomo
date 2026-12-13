@@ -1,9 +1,13 @@
 # Inventario de Tienda
 
 **Estudiante:** Brittany Sedamanos
+
 **Carrera:** Ingeniería en Ciberseguridad
+
 **Materia:** Programación Orientada a Objetos
+
 **Fecha:** 13 de diciembre de 2026
+
 
 
 Este proyecto un sistema de gestión de inventario para una tienda pequeña desarrollado en Go. 
