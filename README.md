@@ -1,6 +1,12 @@
-Inventario de Tienda
+# Inventario de Tienda
 
-Es un sistema de gestión de inventario para una tienda pequeña desarrollado en Go. 
+**Estudiante:** Brittany Sedamanos
+**Carrera:** Ingeniería en Ciberseguridad
+**Materia:** Programación Orientada a Objetos
+**Fecha:** 13 de diciembre de 2026
+
+
+Este proyecto un sistema de gestión de inventario para una tienda pequeña desarrollado en Go. 
 El proyecto busca que la dueña o encargada pueda llevar un control ordenado de sus productos sin depender de un cuaderno 
 o de una hoja de Excel que con el tiempo se vuelve difícil de mantener. La organización en paquetes permite que el 
 sistema crezca por etapas sin abrumar al usuario con una herramienta compleja desde el primer día, teniendo en cuenta 
@@ -22,6 +28,23 @@ por su SKU, listar todos los productos registrados, filtrar por categoría, modi
 En cuanto al stock, el sistema puede registrar entradas cuando llega mercadería y salidas cuando se vende. 
 Por el lado de los reportes, el sistema calcula el valor total del inventario y genera un resumen. 
 Ahora todos estos datos pueden ser consumidos por otras aplicaciones a través de internet usando JSON.
+
+
+Funcionalidades Principales
+
+El sistema expone 8 servicios web (API REST) que intercambian datos en formato JSON:
+
+1. POST /productos/crear: Registra un nuevo producto en el inventario.
+2. GET /productos: Lista todos los productos registrados.
+3. POST /servicios/crear: Registra un servicio adicional (demostrando polimorfismo).
+4. POST /stock/entrada: Registra el ingreso de mercadería.
+5. POST /stock/salida: Registra la venta o salida de un producto, validando el stock.
+6. GET /reportes/valor: Calcula y devuelve el valor total del inventario.
+7. GET /productos/buscar?sku=X: Busca un producto específico por su SKU.
+8. DELETE /productos/eliminar?sku=X: Elimina un producto del inventario.
+
+También cuenta con pruebas de concurrencia ("go test -race") para asegurar que el sistema soporta múltiples 
+peticiones simultáneas sin corromper los datos.
 
 
 Módulos y paquetes
@@ -64,23 +87,6 @@ Estructuras de datos (Slices y Maps)
 
 Se utilizó un slice para almacenar el inventario porque el orden de inserción es importante. 
 Además, se implementó un Map o Diccionario para buscar los productos por su SKU de forma mucho más rápida.
-
-
-Servicios Web (API REST)
-
-El sistema expone 8 servicios web que intercambian datos en formato JSON:
-
-1. POST /productos/crear: Registra un nuevo producto.
-2. GET /productos: Lista todos los productos del inventario.
-3. POST /servicios/crear: Registra un servicio (2da implementación de la interfaz).
-4. POST /stock/entrada: Registra el ingreso de mercadería.
-5. POST /stock/salida: Registra la venta o salida de un producto.
-6. GET /reportes/valor: Devuelve el valor total del inventario.
-7. GET /productos/buscar?sku=X: Busca un producto específico.
-8. DELETE /productos/eliminar?sku=X: Elimina un producto del inventario.
-
-También se realizaron pruebas de concurrencia con el comando "go test -race" para asegurar que el sistema soporta 
-múltiples peticiones simultáneas sin errores.
 
 
 Diagrama de Clases
@@ -137,6 +143,9 @@ classDiagram
     }
 
     ItemInventario <|.. Producto : Implementa
+    ItemInventario <|.. Servicio : Implementa
+    Inventario *-- Producto : Contiene
+    Inventario *-- Servicio : Contiene
     ItemInventario <|.. Servicio : Implementa
     Inventario *-- Producto : Contiene
     Inventario *-- Servicio : Contiene
