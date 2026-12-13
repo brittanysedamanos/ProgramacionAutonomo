@@ -28,7 +28,6 @@ func main() {
 
 	// Ruta de bienvenida (Interfaz visual en HTML para el navegador)
 	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-		// Si la ruta no es exactamente la raíz, devolvemos 404
 		if r.URL.Path != "/" {
 			http.NotFound(w, r)
 			return
@@ -53,8 +52,8 @@ func main() {
 		</head>
 		<body>
 			<div class="container">
-				<h1> Servidor de Inventario Funcionando</h1>
-				<p>Bienvenido a la API desarrollada en Go con Programación Orientada a Objetos </p>
+				<h1>Servidor de Inventario Funcionando</h1>
+				<p>Bienvenido a la API REST desarrollada en Go con Programación Orientada a Objetos </p>
 				
 				<h3>Servicios disponibles:</h3>
 				<ul>
@@ -105,7 +104,7 @@ func main() {
 		json.NewEncoder(w).Encode(inv.ObtenerProductos())
 	})
 
-	// 3. POST /servicios/crear (Para probar la 2da implementación de la interfaz)
+	// 3. POST /servicios/crear
 	http.HandleFunc("/servicios/crear", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
 			enviarError(w, http.StatusMethodNotAllowed, "Método no permitido")

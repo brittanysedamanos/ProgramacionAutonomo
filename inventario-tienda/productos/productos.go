@@ -1,28 +1,30 @@
 package productos
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"sync"
 )
 
-// Producto representa un artículo físico en el inventario.
+// Producto representa un artículo físico.
+// Los campos están en minúscula para mantener la encapsulación.
 type Producto struct {
-	sku       string  `json:"sku"`
-	nombre    string  `json:"nombre"`
-	categoria string  `json:"categoria"`
-	precio    float64 `json:"precio"`
-	stock     int     `json:"stock"`
+	sku       string
+	nombre    string
+	categoria string
+	precio    float64
+	stock     int
 }
 
-// Servicio representa un servicio que se ofrece en la tienda (2da implementación de la interfaz)
+// Servicio representa un servicio (2da implementación de la interfaz)
 type Servicio struct {
-	codigo string  `json:"sku"`
-	nombre string  `json:"nombre"`
-	precio float64 `json:"precio"`
+	codigo string
+	nombre string
+	precio float64
 }
 
-// ItemInventario es la interfaz que permite tratar Productos y Servicios por igual.
+// ItemInventario es la interfaz
 type ItemInventario interface {
 	SKU() string
 	Nombre() string
@@ -38,6 +40,23 @@ func (p Producto) Categoria() string   { return p.categoria }
 func (p Producto) Precio() float64     { return p.precio }
 func (p Producto) Stock() int          { return p.stock }
 func (p Producto) ValorTotal() float64 { return p.precio * float64(p.stock) }
+
+// MarshalJSON le dice a Go cómo mostrar el producto en JSON aunque los campos sean privados
+func (p Producto) MarshalJSON() ([]byte, error) {
+	return json.Marshal(struct {
+		Sku       string  `json:"sku"`
+		Nombre    string  `json:"nombre"`
+		Categoria string  `json:"categoria"`
+		Precio    float64 `json:"precio"`
+		Stock     int     `json:"stock"`
+	}{
+		Sku:       p.sku,
+		Nombre:    p.nombre,
+		Categoria: p.categoria,
+		Precio:    p.precio,
+		Stock:     p.stock,
+	})
+}
 
 func (p *Producto) SetPrecio(nuevoPrecio float64) error {
 	if nuevoPrecio < 0 {
@@ -58,12 +77,25 @@ func (p *Producto) SetStock(nuevoStock int) error {
 // --- MÉTODOS DE SERVICIO ---
 func (s Servicio) SKU() string         { return s.codigo }
 func (s Servicio) Nombre() string      { return s.nombre }
-func (s Servicio) Categoria() string   { return "Servicio" }
 func (s Servicio) Precio() float64     { return s.precio }
-func (s Servicio) Stock() int          { return 1 } // Un servicio siempre está disponible
+func (s Servicio) Stock() int          { return 1 }
 func (s Servicio) ValorTotal() float64 { return s.precio }
+func (s Servicio) Categoria() string   { return "Servicio" }
 
-// --- STRUCT INVENTARIO (Encapsula el estado y los métodos) ---
+// MarshalJSON para el servicio
+func (s Servicio) MarshalJSON() ([]byte, error) {
+	return json.Marshal(struct {
+		Sku    string  `json:"sku"`
+		Nombre string  `json:"nombre"`
+		Precio float64 `json:"precio"`
+	}{
+		Sku:    s.codigo,
+		Nombre: s.nombre,
+		Precio: s.precio,
+	})
+}
+
+// --- STRUCT INVENTARIO ---
 type Inventario struct {
 	mu           sync.RWMutex
 	productos    []*Producto
@@ -71,7 +103,6 @@ type Inventario struct {
 	mapProductos map[string]*Producto
 }
 
-// Constructor del Inventario
 func NewInventario() *Inventario {
 	return &Inventario{
 		productos:    []*Producto{},
@@ -80,7 +111,6 @@ func NewInventario() *Inventario {
 	}
 }
 
-// Métodos del Inventario
 func (inv *Inventario) AgregarProducto(sku, nombre, categoria string, precio float64, stockInicial int) error {
 	inv.mu.Lock()
 	defer inv.mu.Unlock()
@@ -151,7 +181,6 @@ func (inv *Inventario) ActualizarPrecio(sku string, nuevoPrecio float64) error {
 	return p.SetPrecio(nuevoPrecio)
 }
 
-// ObtenerItemsInventario devuelve tanto productos como servicios para los reportes
 func (inv *Inventario) ObtenerItemsInventario() []ItemInventario {
 	inv.mu.RLock()
 	defer inv.mu.RUnlock()
