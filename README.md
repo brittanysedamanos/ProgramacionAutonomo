@@ -2,15 +2,15 @@
 
 **Estudiante:** Brittany Sedamanos
 
-**Carrera:** Ingeniería en Ciberseguridad
+**Carrera:** Ingeniería en Ciberseguridad en línea
 
-**Materia:** Programación Orientada a Objetos
+**Materia:** Programación Orientada a Objetos (Go)
 
 **Fecha:** 13 de diciembre de 2026
 
 
 
-Este proyecto un sistema de gestión de inventario para una tienda pequeña desarrollado en Go. 
+Es un sistema de gestión de inventario para una tienda pequeña desarrollado en Go. 
 El proyecto busca que la dueña o encargada pueda llevar un control ordenado de sus productos sin depender de un cuaderno 
 o de una hoja de Excel que con el tiempo se vuelve difícil de mantener. La organización en paquetes permite que el 
 sistema crezca por etapas sin abrumar al usuario con una herramienta compleja desde el primer día, teniendo en cuenta 
@@ -34,7 +34,7 @@ Por el lado de los reportes, el sistema calcula el valor total del inventario y 
 Ahora todos estos datos pueden ser consumidos por otras aplicaciones a través de internet usando JSON.
 
 
-Funcionalidades Principales
+Funcionalidades Principales (Servicios Web)
 
 El sistema expone 8 servicios web (API REST) que intercambian datos en formato JSON:
 
@@ -48,7 +48,7 @@ El sistema expone 8 servicios web (API REST) que intercambian datos en formato J
 8. DELETE /productos/eliminar?sku=X: Elimina un producto del inventario.
 
 También cuenta con pruebas de concurrencia ("go test -race") para asegurar que el sistema soporta múltiples 
-peticiones simultáneas sin corromper los datos.
+peticiones simultáneas sin corromper los datos gracias al uso de Mutex.
 
 
 Módulos y paquetes
@@ -73,7 +73,7 @@ Entidades, Structs y POO Estricta
 
 Siguiendo las recomendaciones de la evaluación anterior, se refactorizó el sistema. Ahora el estado del inventario 
 está encapsulado dentro de un struct Inventario, eliminando las variables globales. Los campos están en minúscula 
-para que sean privados y se usan etiquetas JSON para la comunicación web.
+para que sean privados y se implementó el método MarshalJSON para poder exportarlos de forma segura a la web.
 
 Polimorfismo con Interfaces
 
@@ -111,6 +111,7 @@ classDiagram
         +ValorTotal() float64
         +SetPrecio(float64) error
         +SetStock(int) error
+        +MarshalJSON() []byte
     }
 
     class Servicio {
@@ -119,10 +120,10 @@ classDiagram
         -precio float64
         +SKU() string
         +Nombre() string
-        +Categoria() string
         +Precio() float64
         +Stock() int
         +ValorTotal() float64
+        +MarshalJSON() []byte
     }
 
     class ItemInventario {
@@ -150,6 +151,4 @@ classDiagram
     ItemInventario <|.. Servicio : Implementa
     Inventario *-- Producto : Contiene
     Inventario *-- Servicio : Contiene
-    ItemInventario <|.. Servicio : Implementa
-    Inventario *-- Producto : Contiene
     Inventario *-- Servicio : Contiene
