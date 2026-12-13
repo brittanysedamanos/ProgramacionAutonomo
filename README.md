@@ -17,7 +17,7 @@ sistema crezca por etapas sin abrumar al usuario con una herramienta compleja de
 que el público objetivo son personas mayores que necesitan interfaces y mensajes claros.
 
 
-Objetivo
+**Objetivo**
 
 Diseñar e implementar un sistema de inventario organizado en paquetes de Go que permita registrar productos, 
 consultarlos, modificarlos y eliminarlos. En esta etapa final, el sistema evoluciona de ser una aplicación de consola 
@@ -25,7 +25,7 @@ a una aplicación web, exponiendo sus funcionalidades mediante servicios web (AP
 para concurrencia, aplicando una arquitectura estricta de Programación Orientada a Objetos.
 
 
-Alcance
+**Alcance**
 
 El sistema puede registrar productos con su SKU, nombre, categoría, precio y stock inicial. Puede consultar un producto 
 por su SKU, listar todos los productos registrados, filtrar por categoría, modificar el precio y eliminar productos.
@@ -34,7 +34,7 @@ Por el lado de los reportes, el sistema calcula el valor total del inventario y 
 Ahora todos estos datos pueden ser consumidos por otras aplicaciones a través de internet usando JSON.
 
 
-Funcionalidades Principales (Servicios Web)
+**Funcionalidades Principales (Servicios Web)**
 
 El sistema expone 8 servicios web (API REST) que intercambian datos en formato JSON:
 
@@ -51,7 +51,7 @@ También cuenta con pruebas de concurrencia ("go test -race") para asegurar que 
 peticiones simultáneas sin corromper los datos gracias al uso de Mutex.
 
 
-Módulos y paquetes
+**Módulos y paquetes**
 
 El sistema se divide en tres módulos y cada uno se implementa como un paquete de Go:
 
@@ -65,7 +65,7 @@ El paquete main es el único que no corresponde a un módulo del sistema: su fun
 escuchar las peticiones HTTP y llamar a los demás paquetes. La lógica de negocio no se concentra en main.
 
 
-Decisiones de diseño 
+**Decisiones de diseño**
 
 Para esta etapa se tomaron las siguientes decisiones, basadas en las buenas prácticas de Go y las correcciones del docente:
 
@@ -75,25 +75,25 @@ Siguiendo las recomendaciones de la evaluación anterior, se refactorizó el sis
 está encapsulado dentro de un struct Inventario, eliminando las variables globales. Los campos están en minúscula 
 para que sean privados y se implementó el método MarshalJSON para poder exportarlos de forma segura a la web.
 
-Polimorfismo con Interfaces
+**Polimorfismo con Interfaces**
 
 Para demostrar el verdadero polimorfismo, se creó el tipo Servicio que, junto con Producto, implementa la interfaz 
 ItemInventario. Esto permite que los reportes calculen totales combinando productos físicos y servicios 
 usando la misma función.
 
-Concurrencia y Receptores
+**Concurrencia y Receptores**
 
 Los getters usan receptor de valor y los setters usan receptor de puntero. Además, se implementó un sync.RWMutex 
 dentro del struct Inventario para proteger el Slice y el Map global. Esto es vital en la web porque cada petición 
 HTTP se ejecuta en una goroutine distinta, y sin el Mutex los datos podrían corromperse.
 
-Estructuras de datos (Slices y Maps)
+**Estructuras de datos (Slices y Maps)**
 
 Se utilizó un slice para almacenar el inventario porque el orden de inserción es importante. 
 Además, se implementó un Map o Diccionario para buscar los productos por su SKU de forma mucho más rápida.
 
 
-Diagrama de Clases
+**Diagrama de Clases**
 
 ```mermaid
 classDiagram
