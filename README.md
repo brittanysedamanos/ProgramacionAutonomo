@@ -4,7 +4,7 @@
 
 **Carrera:** Ingeniería en Ciberseguridad en línea
 
-**Materia:** Programación Orientada a Objetos (Go)
+**Materia:** Programación Orientada a Objetos
 
 **Fecha:** 13 de diciembre de 2026
 
