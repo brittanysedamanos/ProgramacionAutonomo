@@ -10,28 +10,18 @@ que el público objetivo son personas mayores que necesitan interfaces y mensaje
 Objetivo
 
 Diseñar e implementar un sistema de inventario organizado en paquetes de Go que permita registrar productos, 
-consultarlos, modificarlos y eliminarlos. También busca llevar el control de entradas y salidas de stock y generar 
-reportes básicos que ayuden a tomar decisiones. En esta segunda etapa, el sistema ya cuenta con la lógica implementada 
-usando structs, encapsulación, diccionarios y manejo de errores, dejando atrás la programación funcional inicial para aplicar Programación Orientada a Objetos.
+consultarlos, modificarlos y eliminarlos. En esta etapa final, el sistema evoluciona de ser una aplicación de consola 
+a una aplicación web, exponiendo sus funcionalidades mediante servicios web (API REST) con formato JSON y soporte 
+para concurrencia, aplicando una arquitectura estricta de Programación Orientada a Objetos.
 
 
 Alcance
 
 El sistema puede registrar productos con su SKU, nombre, categoría, precio y stock inicial. Puede consultar un producto 
-por su SKU y puede listar todos los productos registrados. Puede filtrar por categoría, modificar el precio y eliminar 
-productos.
-
-
+por su SKU, listar todos los productos registrados, filtrar por categoría, modificar el precio y eliminar productos.
 En cuanto al stock, el sistema puede registrar entradas cuando llega mercadería y salidas cuando se vende. 
-Puede consultar el stock actual y detectar cuáles están por debajo de un mínimo definido.
-
-
-Por el lado de los reportes, el sistema calcula el valor total del inventario, genera un resumen por categoría y muestra
-los productos bajos de stock.
-
-
-Todavía no incluye una interfaz web, no maneja usuarios ni login, y no se conecta a una base de datos porque los datos 
-se manejan en memoria.
+Por el lado de los reportes, el sistema calcula el valor total del inventario y genera un resumen. 
+Ahora todos estos datos pueden ser consumidos por otras aplicaciones a través de internet usando JSON.
 
 
 Módulos y paquetes
@@ -44,62 +34,56 @@ El módulo de stock corresponde al paquete stock.
 
 El módulo de reportes corresponde al paquete reportes.
 
-El paquete main es el único que no corresponde a un módulo del sistema: su función es arrancar el programa, 
-probar las funcionalidades y llamar a los demás paquetes. La lógica de negocio no se concentra en main.
-
-
-Paquetes de terceros
-
-En esta etapa no se usan paquetes de terceros. Todo se resuelve con la librería estándar de Go. 
-Se usan errors, fmt y las estructuras básicas del lenguaje. Si en etapas posteriores se incorpora alguno, 
-se documentará su uso y su justificación.
+El paquete main es el único que no corresponde a un módulo del sistema: su función es levantar el servidor web, 
+escuchar las peticiones HTTP y llamar a los demás paquetes. La lógica de negocio no se concentra en main.
 
 
 Decisiones de diseño 
 
-Para esta etapa se tomaron las siguientes decisiones, basadas en las buenas prácticas de Go:
+Para esta etapa se tomaron las siguientes decisiones, basadas en las buenas prácticas de Go y las correcciones del docente:
 
-Entidades y Structs
+Entidades, Structs y POO Estricta
 
-Se creó el struct Producto para modelar el artículo físico. 
-Los campos están en minúscula para que sean privados.
+Siguiendo las recomendaciones de la evaluación anterior, se refactorizó el sistema. Ahora el estado del inventario 
+está encapsulado dentro de un struct Inventario, eliminando las variables globales. Los campos están en minúscula 
+para que sean privados y se usan etiquetas JSON para la comunicación web.
 
-Receptores
+Polimorfismo con Interfaces
 
-Los getters usan receptor de valor (p Producto) porque solo leen información. 
-Los setters usan receptor de puntero (p *Producto) porque necesitan modificar la instancia original y no una copia.
+Para demostrar el verdadero polimorfismo, se creó el tipo Servicio que, junto con Producto, implementa la interfaz 
+ItemInventario. Esto permite que los reportes calculen totales combinando productos físicos y servicios 
+usando la misma función.
+
+Concurrencia y Receptores
+
+Los getters usan receptor de valor y los setters usan receptor de puntero. Además, se implementó un sync.RWMutex 
+dentro del struct Inventario para proteger el Slice y el Map global. Esto es vital en la web porque cada petición 
+HTTP se ejecuta en una goroutine distinta, y sin el Mutex los datos podrían corromperse.
 
 Estructuras de datos (Slices y Maps)
 
-Se utilizó un slice ([]*Producto) para almacenar el inventario porque el orden de inserción 
-es importante para el usuario. Además, se implementó un Map o Diccionario (map[string]*Producto) 
-para buscar los productos por su SKU de forma mucho más rápida y eficiente sin recorrer toda la lista.
-
-Interfaz
-
-Se creó la interfaz ItemInventario que permite aplicar polimorfismo en los reportes. 
-El cálculo del valor total funciona con cualquier entidad que cumpla con esa interfaz.
+Se utilizó un slice para almacenar el inventario porque el orden de inserción es importante. 
+Además, se implementó un Map o Diccionario para buscar los productos por su SKU de forma mucho más rápida.
 
 
-Aplicación de conceptos teóricos
+Servicios Web (API REST)
 
-Encapsulación
+El sistema expone 8 servicios web que intercambian datos en formato JSON:
 
-Se aplicó ocultando los campos del struct Producto. 
-Para modificar el estado se usan métodos setter que validan la información. 
-Siguiendo la teoría, el setter usa un puntero para que el cambio persista en la estructura original y no en una copia.
+1. POST /productos/crear: Registra un nuevo producto.
+2. GET /productos: Lista todos los productos del inventario.
+3. POST /servicios/crear: Registra un servicio (2da implementación de la interfaz).
+4. POST /stock/entrada: Registra el ingreso de mercadería.
+5. POST /stock/salida: Registra la venta o salida de un producto.
+6. GET /reportes/valor: Devuelve el valor total del inventario.
+7. GET /productos/buscar?sku=X: Busca un producto específico.
+8. DELETE /productos/eliminar?sku=X: Elimina un producto del inventario.
 
-Manejo de errores 
+También se realizaron pruebas de concurrencia con el comando "go test -race" para asegurar que el sistema soporta 
+múltiples peticiones simultáneas sin errores.
 
-Se utilizó errors.New para validaciones fijas (como evitar SKU vacíos) y fmt.Errorf cuando era 
-necesario incluir el valor erróneo en el mensaje (como un precio negativo). 
-El programa principal (main.go) revisa cada error devuelto (if err != nil) evitando que el sistema falle abruptamente.
 
-Interfaces
-
-Al usar la interfaz ItemInventario, el sistema puede tratar de la misma forma a los productos actuales 
-y a futuros servicios sin tener que reescribir la lógica de reportes.
-## Diagrama de Clases
+Diagrama de Clases
 
 ```mermaid
 classDiagram
@@ -119,6 +103,18 @@ classDiagram
         +SetStock(int) error
     }
 
+    class Servicio {
+        -codigo string
+        -nombre string
+        -precio float64
+        +SKU() string
+        +Nombre() string
+        +Categoria() string
+        +Precio() float64
+        +Stock() int
+        +ValorTotal() float64
+    }
+
     class ItemInventario {
         <<interface>>
         +SKU() string
@@ -128,4 +124,19 @@ classDiagram
         +ValorTotal() float64
     }
 
+    class Inventario {
+        -mu sync.RWMutex
+        -productos []*Producto
+        -servicios []*Servicio
+        -mapProductos map[string]*Producto
+        +NewInventario() *Inventario
+        +AgregarProducto(...) error
+        +AgregarServicio(...)
+        +ObtenerProductos() []*Producto
+        +ObtenerItemsInventario() []ItemInventario
+    }
+
     ItemInventario <|.. Producto : Implementa
+    ItemInventario <|.. Servicio : Implementa
+    Inventario *-- Producto : Contiene
+    Inventario *-- Servicio : Contiene
